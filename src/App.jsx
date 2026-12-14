@@ -1,31 +1,54 @@
 import { useState, useEffect } from 'react';
 import './App.css';
 
+const API_URL = 'http://localhost:5000/api';
+
 function App() {
   const [groupName, setGroupName] = useState(
     () => localStorage.getItem('groupName') || ''
   );
   const [memberName, setMemberName] = useState('');
-  const [members, setMembers] = useState(
-    () => JSON.parse(localStorage.getItem('members') || '[]')
-  );
+  const [members, setMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
   const [createdGroup, setCreatedGroup] = useState(
     () => localStorage.getItem('createdGroup') || ''
   );
   const [expenseDescription, setExpenseDescription] = useState('');
   const [expenseAmount, setExpenseAmount] = useState('');
   const [paidBy, setPaidBy] = useState('');
-  const [expenses, setExpenses] = useState(
-    () => JSON.parse(localStorage.getItem('expenses') || '[]')
-  );
-
+  const [expenses, setExpenses] = useState([]);
   useEffect(() => {
-    localStorage.setItem('groupName', groupName);
-    localStorage.setItem('members', JSON.stringify(members));
-    localStorage.setItem('createdGroup', createdGroup);
-    localStorage.setItem('expenses', JSON.stringify(expenses));
-  }, [groupName, members, createdGroup, expenses]);
-  const addMember = () => {
+    const fetchData = async () => {
+      try {
+        const peopleResponse = await fetch(`${API_URL}/people`);
+        const peopleData = await peopleResponse.json();
+
+        if (!peopleResponse.ok) {
+          throw new Error('Unable to load people');
+        }
+        const expensesResponse = await fetch(`${API_URL}/expenses`);
+        const expensesData = await expensesResponse.json();
+        if (!expensesResponse.ok) {
+          throw new Error('Unable to load expenses');
+        }
+
+        setMembers(peopleData);
+        setExpenses(expensesData);
+      } catch (err) {
+        console.error('Error loading data:', err);
+        setError('Unable to connect to server. Please try again.');
+      }
+      finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  const addMember = async () => {
     const name = memberName.trim();
 
     if (!name) {
@@ -38,14 +61,35 @@ function App() {
       return;
     }
 
-    if (members.some(member => member.toLowerCase() === name.toLowerCase())) {
+    if (members.some(member => member.name.toLowerCase() === name.toLowerCase())) {
       alert('Member already exists');
       return;
     }
 
-    setMembers([...members, name]);
-    setMemberName('');
+    try {
+      const response = await fetch(`${API_URL}/people`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ name })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.message || 'Unable to add member');
+        return;
+      }
+
+      setMembers([...members, data]);
+      setMemberName('');
+    } catch (error) {
+      alert('Backend connection failed');
+    }
   };
+
+
   const createGroup = () => {
     const name = groupName.trim();
 
@@ -62,7 +106,28 @@ function App() {
     setCreatedGroup(name);
     alert('Group created successfully!');
   };
-  const addExpense = () => {
+  const deleteMember = async (id) => {
+    try {
+      const response = await fetch(`${API_URL}/people/${id}`, {
+        method: 'DELETE'
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.message || 'Unable to delete member');
+        return;
+      }
+
+      setMembers(members.filter(member => member._id !== id));
+      setExpenses(expenses.filter(expense => expense.paidBy?._id !== id));
+
+      alert('Member deleted successfully');
+    } catch (error) {
+      alert('Backend connection failed');
+    }
+  };
+  const addExpense = async () => {
     const description = expenseDescription.trim();
     const amount = Number(expenseAmount);
 
@@ -71,30 +136,65 @@ function App() {
       return;
     }
 
-    const newExpense = {
-      id: Date.now(),
-      description,
-      amount,
-      paidBy
-    };
+    try {
+      const response = await fetch(`${API_URL}/expenses`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          description,
+          amount,
+          paidBy
+        })
+      });
 
-    setExpenses([...expenses, newExpense]);
+      const data = await response.json();
 
-    setExpenseDescription('');
-    setExpenseAmount('');
-    setPaidBy('');
+      if (!response.ok) {
+        alert(data.message || 'Unable to add expense');
+        return;
+      }
+
+      setExpenses([data, ...expenses]);
+      setExpenseDescription('');
+      setExpenseAmount('');
+      setPaidBy('');
+    } catch (error) {
+      alert('Backend connection failed');
+    }
   };
 
-  const deleteExpense = (id) => {
-    setExpenses(
-      expenses.filter((expense) => expense.id !== id)
-    );
+  const deleteExpense = async (id) => {
+    try {
+      const response = await fetch(`${API_URL}/expenses/${id}`, {
+        method: 'DELETE'
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.message || 'Unable to delete expense');
+        return;
+      }
+
+      setExpenses(expenses.filter(expense => expense._id !== id));
+    } catch (error) {
+      alert('Backend connection failed');
+    }
   };
+
+
+  if (loading) {
+    return <h2>Loading SplitEasy...</h2>;
+  }
+  if (error) {
+    return <h2>{error}</h2>;
+  }
   return (
     <div className="app">
       <aside className="sidebar">
         <h1>💜 SplitEasy</h1>
-
         <nav>
           <a className="active">🏠 Dashboard</a>
           <a>👥 Groups</a>
@@ -145,8 +245,8 @@ function App() {
 
           <h3>Group Members ({members.length}/6)</h3>
 
-          {members.map((member, index) => (
-            <p key={index}>👤 {member}</p>
+          {members.map((member) => (
+            <p key={member._id}>👤 {member.name}</p>
           ))}
 
           <button onClick={createGroup}>Create Group</button>
@@ -174,7 +274,7 @@ function App() {
                 ? Math.max(
                   0,
                   expenses.reduce((total, expense) => total + expense.amount, 0) / members.length -
-                  expenses.filter(expense => expense.paidBy === 'Pratik')
+                  expenses.filter(expense => expense.paidBy?._id === members.find(member => member.name === 'Pratik')?._id)
                     .reduce((total, expense) => total + expense.amount, 0)
                 ).toFixed(2)
                 : 0}
@@ -186,7 +286,7 @@ function App() {
               ₹{members.length
                 ? Math.max(
                   0,
-                  expenses.filter(expense => expense.paidBy === 'Pratik')
+                  expenses.filter(expense => expense.paidBy?._id === members.find(member => member.name === 'Pratik')?._id)
                     .reduce((total, expense) => total + expense.amount, 0) -
                   expenses.reduce((total, expense) => total + expense.amount, 0) / members.length
                 ).toFixed(2)
@@ -223,11 +323,12 @@ function App() {
               onChange={(e) => setPaidBy(e.target.value)}
             >
               <option value="">Select Member</option>
-              {members.map((member, index) => (
-                <option key={index} value={member}>
-                  {member}
+              {members.map((member) => (
+                <option key={member._id} value={member._id}>
+                  {member.name}
                 </option>
               ))}
+
             </select>
 
             <button onClick={addExpense}>Add Expense</button>
@@ -240,16 +341,16 @@ function App() {
               <p>No expenses added yet.</p>
             ) : (
               expenses.map((expense) => (
-                <div className="expense" key={expense.id}>
+                <div className="expense" key={expense._id}>
                   <span>
-                    {expense.description} - Paid by {expense.paidBy}
+                    {expense.description} - Paid by {expense.paidBy?.name}
                   </span>
 
                   <strong>₹{expense.amount}</strong>
 
                   <button
                     className="delete-btn"
-                    onClick={() => deleteExpense(expense.id)}
+                    onClick={() => deleteExpense(expense._id)}
                   >
                     Delete
                   </button>
@@ -264,8 +365,16 @@ function App() {
           <div className="panel">
             <h2>👥 Our Group</h2>
             <div className="members">
-              {members.map((member, index) => (
-                <span key={index}>👤 {member}</span>
+              {members.map((member) => (
+                <span key={member._id}>
+                  👤 {member.name}
+                  <button
+                    onClick={() => deleteMember(member._id)}
+                    className="delete-btn"
+                  >
+                    Delete
+                  </button>
+                </span>
               ))}
             </div>
           </div>
@@ -274,7 +383,7 @@ function App() {
             <h2>⚖️ Balance Summary</h2>
             {members.map((member, index) => {
               const totalPaid = expenses
-                .filter(expense => expense.paidBy === member)
+                .filter(expense => expense.paidBy?._id === member._id)
                 .reduce((total, expense) => total + expense.amount, 0);
 
               const totalExpense = expenses.reduce(
@@ -286,7 +395,7 @@ function App() {
 
               return (
                 <p key={index}>
-                  {member}
+                  {member.name}
                   <strong className={balance >= 0 ? 'positive' : 'negative'}>
                     {balance >= 0 ? '+' : '-'}₹{Math.abs(balance).toFixed(2)}
                   </strong>

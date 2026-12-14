@@ -1,20 +1,81 @@
-<<<<<<< HEAD
-# React + Vite
+SplitEasy 💸
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack expense-sharing application that helps users manage group members, track shared expenses, and simplify expense management.
 
-Currently, two official plugins are available:
+🚀 Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Create and manage group members
+- Add and delete members
+- Add and delete expenses
+- Track who paid for each expense
+- Validate expense details
+- Prevent duplicate members
+- Store data permanently in MongoDB Atlas
+- Loading and error handling
+- Responsive and user-friendly interface
 
-## React Compiler
+🛠️ Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Frontend
 
-## Expanding the ESLint configuration
+- React.js
+- Vite
+- CSS
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-=======
-# SplitEasy
-A React-based expense sharing application to manage group expense and calculate balances easily.
+Backend
+
+- Node.js
+- Express.js
+- MongoDB Atlas
+- Mongoose
+
+📁 Project Structure
+
+SplitEasy/
+├── server/
+│   ├── models/
+│   ├── routes/
+│   ├── .env
+│   └── server.js
+├── src/
+├── public/
+├── package.json
+└── README.md
+
+⚙️ Installation and Setup
+
+1. Clone the repository
+
+git clone https://github.com/pratikerande2811-svg/SplitEasy.git
+cd SplitEasy
+
+2. Install frontend dependencies
+
+npm install
+
+3. Setup backend
+
+cd server
+npm install
+
+Create a ".env" file inside the server folder and add your MongoDB connection string:
+
+MONGO_URI=your_mongodb_connection_string
+
+4. Start the backend
+
+node server.js
+
+5. Start the frontend
+
+Open another terminal in the frontend project folder:
+
+npm run dev
+
+🌐 Live Demo
+
+https://spliteasy-app-five.vercel.app/
+
+👨‍💻 Developer
+
+SplitEasy – Full Stack Expense Sharing Project
