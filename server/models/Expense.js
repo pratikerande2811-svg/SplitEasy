@@ -14,8 +14,14 @@ const expenseSchema = new mongoose.Schema({
     },
 
     paidBy: {
+        type: String,
+        required: true,
+        trim: true
+    },
+
+    group: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Person",
+        ref: "Group",
         required: true
     },
 
